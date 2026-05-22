@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Code Review Bot</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; background: #0f172a; color: #e2e8f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .container { max-width: 640px; width: 100%; padding: 32px 24px; }
+  h1 { font-size: 24px; color: #38bdf8; text-align: center; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #64748b; font-size: 13px; margin-bottom: 24px; }
+
+  .badges { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+  .badge { padding: 3px 12px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .badge.on { background: #064e3b; color: #34d399; border: 1px solid #065f46; }
+  .badge.off { background: #7f1d1d; color: #fca5a5; border: 1px solid #991b1b; }
+
+  .alert { padding: 12px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+  .alert-error { background: #450a0a; border: 1px solid #991b1b; color: #fca5a5; }
+
+  form { display: flex; flex-direction: column; gap: 12px; }
+  label { font-size: 13px; color: #94a3b8; font-weight: 600; }
+  input { padding: 10px 14px; background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; font-size: 14px; }
+  input:focus { outline: none; border-color: #38bdf8; }
+  button { padding: 12px; background: linear-gradient(135deg, #2563eb, #38bdf8); color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  button:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(56,189,248,0.3); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .result { margin-top: 24px; }
+  .result h3 { font-size: 15px; color: #38bdf8; margin-bottom: 8px; }
+  .review-text { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 16px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; margin-bottom: 12px; }
+  .meta { font-size: 11px; color: #475569; }
+  .meta span { color: #34d399; }
+
+  footer { text-align: center; margin-top: 30px; font-size: 11px; color: #475569; }
+  footer a { color: #64748b; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>🤖 AI Code Review Bot</h1>
+  <p class="subtitle">粘贴 GitHub PR 链接 → DeepSeek 自动审查 → 发布评论</p>
+
+  <div class="badges">
+    <span class="badge {{ 'on' if deepseek_ready else 'off' }}">DeepSeek {{ '✓' if deepseek_ready else '✗' }}</span>
+    <span class="badge {{ 'on' if github_ready else 'off' }}">GitHub {{ '✓' if github_ready else '✗' }}</span>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-error">{{ error }}</div>
+  {% endif %}
+
+  <form action="/review" method="post">
+    <label for="pr_url">🔗 GitHub PR 链接</label>
+    <input type="url" id="pr_url" name="pr_url"
+           placeholder="https://github.com/owner/repo/pull/123"
+           required
+           {% if not deepseek_ready %}disabled{% endif %}>
+
+    <button type="submit" {% if not deepseek_ready %}disabled{% endif %}>
+      🚀 开始审查
+    </button>
+  </form>
+
+  {% if result %}
+  <div class="result">
+    <h3>📊 审查结果 — {{ result.pr_title }}</h3>
+    <div class="meta">
+      文件变更: <span>{{ result.diff_length }} 字符</span> ·
+      状态: <span>{{ '✅ 已发布到 PR' if result.posted else '⚠️ 仅本地显示' }}</span>
+    </div>
+    <div class="review-text">{{ result.review }}</div>
+  </div>
+  {% endif %}
+
+  <footer>
+    <a href="https://github.com/awei321/code-review-bot">GitHub</a> ·
+    Powered by DeepSeek API
+  </footer>
+
+</div>
+</body>
+</html>
